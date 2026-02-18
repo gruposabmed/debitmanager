@@ -5,13 +5,38 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { CollectionStatusBadge, PriorityBadge, FinancialStatusBadge, ChannelBadge, OutcomeBadge } from "@/components/badges/StatusBadges";
 import { formatCurrency, formatDate, formatDateTime, relativeTime } from "@/lib/formatters";
-import { Phone, MessageCircle, ArrowLeft, ClipboardList, ChevronDown, ChevronUp } from "lucide-react";
+import { Phone, MessageCircle, ArrowLeft, ClipboardList, ChevronDown, ChevronUp, Paperclip } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import InteractionModal from "@/components/interactions/InteractionModal";
+
+function AttachmentLink({ path }: { path: string }) {
+  const [loading, setLoading] = useState(false);
+
+  const open = async () => {
+    setLoading(true);
+    const { data } = await supabase.storage
+      .from("payment-proofs")
+      .createSignedUrl(path, 60 * 60); // 1 hour
+    setLoading(false);
+    if (data?.signedUrl) window.open(data.signedUrl, "_blank");
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={open}
+      disabled={loading}
+      className="flex items-center gap-1.5 mt-1.5 text-xs text-primary hover:underline disabled:opacity-50"
+    >
+      <Paperclip className="w-3.5 h-3.5" />
+      {loading ? "Abrindo..." : "Ver comprovante"}
+    </button>
+  );
+}
 
 export default function ReceivableDetail() {
   const { id } = useParams<{ id: string }>();
@@ -195,6 +220,9 @@ export default function ReceivableDetail() {
                       <p className="text-xs mt-0.5 text-muted-foreground">
                         Próxima ação: {i.next_action_type} em {formatDateTime(i.next_action_at)}
                       </p>
+                    )}
+                    {i.attachment_url && (
+                      <AttachmentLink path={i.attachment_url} />
                     )}
                     <p className="text-xs text-muted-foreground mt-1">
                       👤 {(profilesMap as any)[i.created_by_user_id]?.full_name ?? (profilesMap as any)[i.created_by_user_id]?.email ?? "–"}

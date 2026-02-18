@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatCurrency } from "@/lib/formatters";
+import { Paperclip, X, FileText, Image } from "lucide-react";
 
 const CHANNELS = [
   { value: "phone", label: "📞 Ligação" },
@@ -46,6 +47,7 @@ export default function InteractionModal({ receivable, open, onClose }: Props) {
   const { user } = useAuth();
   const { toast } = useToast();
   const qc = useQueryClient();
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const clientName = receivable.sgg_raw?.nome_cliente ?? receivable.sgg_raw?.nome ?? "–";
 
@@ -58,10 +60,33 @@ export default function InteractionModal({ receivable, open, onClose }: Props) {
     next_action_type: "call",
     next_action_at: "",
   });
+  const [attachmentFile, setAttachmentFile] = useState<File | null>(null);
 
   const mutation = useMutation({
     mutationFn: async () => {
       if (!form.outcome) throw new Error("Selecione o resultado da interação.");
+
+      let attachment_url: string | null = null;
+      if (attachmentFile) {
+        const ext = attachmentFile.name.split(".").pop();
+        const path = `${user!.id}/${receivable.id}_${Date.now()}.${ext}`;
+        const { error: uploadError } = await supabase.storage
+          .from("payment-proofs")
+          .upload(path, attachmentFile, { upsert: false });
+        if (uploadError) throw new Error("Erro ao enviar comprovante: " + uploadError.message);
+        const { data: urlData } = supabase.storage.from("payment-proofs").getPublicUrl(path);
+        attachment_url = urlData?.publicUrl ?? null;
+        // For private buckets, use signed URL approach
+        if (!attachment_url) {
+          const { data: signed } = await supabase.storage
+            .from("payment-proofs")
+            .createSignedUrl(path, 60 * 60 * 24 * 365); // 1 year
+          attachment_url = signed?.signedUrl ?? null;
+        }
+        // Store the path so we can generate signed URLs later
+        attachment_url = path;
+      }
+
       const payload: any = {
         receivable_id: receivable.id,
         channel: form.channel,
@@ -72,6 +97,7 @@ export default function InteractionModal({ receivable, open, onClose }: Props) {
         promise_amount: form.promise_amount ? parseFloat(form.promise_amount) : null,
         next_action_type: form.next_action_type || null,
         next_action_at: form.next_action_at ? new Date(form.next_action_at).toISOString() : null,
+        attachment_url,
       };
       const { error } = await supabase.from("interactions").insert(payload);
       if (error) throw error;
@@ -156,6 +182,46 @@ export default function InteractionModal({ receivable, open, onClose }: Props) {
               <Label>Data/hora</Label>
               <Input type="datetime-local" value={form.next_action_at} onChange={(e) => setForm({ ...form, next_action_at: e.target.value })} />
             </div>
+          </div>
+
+          {/* Attachment */}
+          <div className="space-y-1.5">
+            <Label>Comprovante de pagamento (opcional)</Label>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*,application/pdf"
+              className="hidden"
+              onChange={(e) => setAttachmentFile(e.target.files?.[0] ?? null)}
+            />
+            {attachmentFile ? (
+              <div className="flex items-center gap-2 p-2.5 rounded-lg border bg-muted/30">
+                {attachmentFile.type.startsWith("image/") ? (
+                  <Image className="w-4 h-4 text-primary flex-shrink-0" />
+                ) : (
+                  <FileText className="w-4 h-4 text-primary flex-shrink-0" />
+                )}
+                <span className="text-sm truncate flex-1">{attachmentFile.name}</span>
+                <button
+                  type="button"
+                  onClick={() => { setAttachmentFile(null); if (fileInputRef.current) fileInputRef.current.value = ""; }}
+                  className="text-muted-foreground hover:text-destructive"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            ) : (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="gap-1.5 w-full"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <Paperclip className="w-4 h-4" />
+                Anexar comprovante (imagem ou PDF)
+              </Button>
+            )}
           </div>
         </div>
 
