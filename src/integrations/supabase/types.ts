@@ -100,6 +100,124 @@ export type Database = {
           },
         ]
       }
+      negotiation_installments: {
+        Row: {
+          amount: number
+          created_at: string
+          due_date: string
+          id: string
+          installment_number: number
+          negotiation_id: string
+          notes: string | null
+          paid: boolean
+          paid_at: string | null
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          due_date: string
+          id?: string
+          installment_number: number
+          negotiation_id: string
+          notes?: string | null
+          paid?: boolean
+          paid_at?: string | null
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          due_date?: string
+          id?: string
+          installment_number?: number
+          negotiation_id?: string
+          notes?: string | null
+          paid?: boolean
+          paid_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "negotiation_installments_negotiation_id_fkey"
+            columns: ["negotiation_id"]
+            isOneToOne: false
+            referencedRelation: "negotiations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      negotiation_receivables: {
+        Row: {
+          id: string
+          negotiation_id: string
+          receivable_id: string
+        }
+        Insert: {
+          id?: string
+          negotiation_id: string
+          receivable_id: string
+        }
+        Update: {
+          id?: string
+          negotiation_id?: string
+          receivable_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "negotiation_receivables_negotiation_id_fkey"
+            columns: ["negotiation_id"]
+            isOneToOne: false
+            referencedRelation: "negotiations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "negotiation_receivables_receivable_id_fkey"
+            columns: ["receivable_id"]
+            isOneToOne: false
+            referencedRelation: "receivables"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      negotiations: {
+        Row: {
+          client_id: string
+          created_at: string
+          created_by_user_id: string
+          id: string
+          notes: string | null
+          status: string
+          total_amount: number | null
+          updated_at: string
+        }
+        Insert: {
+          client_id: string
+          created_at?: string
+          created_by_user_id: string
+          id?: string
+          notes?: string | null
+          status?: string
+          total_amount?: number | null
+          updated_at?: string
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          created_by_user_id?: string
+          id?: string
+          notes?: string | null
+          status?: string
+          total_amount?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "negotiations_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           active: boolean

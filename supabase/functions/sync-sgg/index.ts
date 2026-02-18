@@ -93,18 +93,58 @@ Deno.serve(async (req) => {
         return true;
       });
 
+      // ── 1. Upsert clients ──────────────────────────────────────
+      // Extract unique clients (by document OR name) from this batch
+      const clientMap = new Map<string, { name: string; document: string | null; phone: string | null; email: string | null }>();
+      for (const item of uniqueItems) {
+        const name: string = item.nome_cliente ?? item.nome ?? item.razao_social ?? "";
+        const document: string | null = item.cnpj ?? item.cpf ?? item.documento ?? null;
+        const phone: string | null = item.telefone ?? item.celular ?? null;
+        const email: string | null = item.email ?? null;
+        const key = document ? document.replace(/\D/g, "") : name.toLowerCase().trim();
+        if (key && !clientMap.has(key)) {
+          clientMap.set(key, { name: name || "–", document: document ? document.replace(/\D/g, "") : null, phone, email });
+        }
+      }
+
+      // Upsert clients (by document if available, else by name)
+      const clientUpserts = Array.from(clientMap.values());
+      let dbClients: { id: string; document: string | null; name: string }[] = [];
+      if (clientUpserts.length > 0) {
+        const { data: upsertedClients } = await supabase
+          .from("clients")
+          .upsert(
+            clientUpserts.map((c) => ({ name: c.name, document: c.document, phone: c.phone, email: c.email })),
+            { onConflict: "document", ignoreDuplicates: false }
+          )
+          .select("id, document, name");
+        dbClients = upsertedClients ?? [];
+      }
+
+      // Build lookup: key → client_id
+      const clientIdLookup = new Map<string, string>();
+      for (const c of dbClients) {
+        const key = c.document ? c.document.replace(/\D/g, "") : c.name.toLowerCase().trim();
+        clientIdLookup.set(key, c.id);
+      }
+
+      // ── 2. Upsert receivables ──────────────────────────────────
       const upserts = uniqueItems.map((item: any) => {
         const paymentDate = item.data_pagamento && item.data_pagamento.trim() !== "" ? item.data_pagamento : null;
         const situacao = item.situacao ? String(item.situacao).trim() : null;
         const cancelada = item.cancelada === "1" || item.cancelada === 1;
 
-        // Derive financial_status from situacao string and payment data
         let financialStatus = "open";
         if (paymentDate || (situacao && situacao.toLowerCase().includes("paga"))) {
           financialStatus = "paid";
         } else if (cancelada || (situacao && situacao.toLowerCase().includes("cancelada"))) {
           financialStatus = "canceled";
         }
+
+        const name: string = item.nome_cliente ?? item.nome ?? item.razao_social ?? "";
+        const document: string | null = item.cnpj ?? item.cpf ?? item.documento ?? null;
+        const clientKey = document ? document.replace(/\D/g, "") : name.toLowerCase().trim();
+        const clientId = clientIdLookup.get(clientKey) ?? null;
 
         return {
           sgg_id_conta: String(item.id_conta ?? item.id ?? `${page}-${Math.random()}`),
@@ -122,6 +162,7 @@ Deno.serve(async (req) => {
           priority: "medium",
           next_action_type: financialStatus === "paid" || financialStatus === "canceled" ? "none" : "call",
           next_action_at: financialStatus === "paid" || financialStatus === "canceled" ? null : new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString(),
+          client_id: clientId,
         };
       });
 

@@ -10,6 +10,8 @@ import Dashboard from "@/pages/Dashboard";
 import DayQueue from "@/pages/DayQueue";
 import ReceivablesList from "@/pages/ReceivablesList";
 import ReceivableDetail from "@/pages/ReceivableDetail";
+import ClientsList from "@/pages/ClientsList";
+import ClientDetail from "@/pages/ClientDetail";
 import SGGIntegration from "@/pages/SGGIntegration";
 import UsersPage from "@/pages/UsersPage";
 import NotFound from "./pages/NotFound";
@@ -47,6 +49,8 @@ const App = () => (
               <Route path="fila" element={<DayQueue />} />
               <Route path="titulos" element={<ReceivablesList />} />
               <Route path="titulos/:id" element={<ReceivableDetail />} />
+              <Route path="clientes" element={<ClientsList />} />
+              <Route path="clientes/:id" element={<ClientDetail />} />
               <Route path="integracao" element={<SGGIntegration />} />
               <Route path="usuarios" element={<UsersPage />} />
             </Route>
