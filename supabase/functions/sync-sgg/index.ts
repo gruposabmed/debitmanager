@@ -84,7 +84,16 @@ Deno.serve(async (req) => {
 
       if (!items || items.length === 0) { hasMore = false; break; }
 
-      const upserts = items.map((item: any) => {
+      // Deduplicate items by id_conta to avoid "cannot affect row a second time"
+      const seen = new Set<string>();
+      const uniqueItems = items.filter((item: any) => {
+        const key = String(item.id_conta ?? item.id ?? "");
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+
+      const upserts = uniqueItems.map((item: any) => {
         const paymentDate = item.data_pagamento && item.data_pagamento.trim() !== "" ? item.data_pagamento : null;
         const situacao = item.situacao ? String(item.situacao).trim() : null;
         const cancelada = item.cancelada === "1" || item.cancelada === 1;
