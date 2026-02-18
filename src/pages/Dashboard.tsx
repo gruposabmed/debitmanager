@@ -11,14 +11,14 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, PieChart, Pie, Cell, Legend } from "recharts";
 
 const STATUS_COLORS: Record<string, string> = {
-  new: "#3b82f6",
-  calling: "#06b6d4",
-  promise_to_pay: "#22c55e",
-  negotiating: "#a855f7",
-  unreachable: "#f59e0b",
-  disputed: "#ef4444",
-  escalated: "#991b1b",
-  paid: "#16a34a",
+  new: "#3b82f6",       // azul
+  calling: "#06b6d4",   // ciano
+  promise_to_pay: "#f59e0b", // âmbar
+  negotiating: "#a855f7",    // roxo
+  unreachable: "#94a3b8",    // cinza
+  disputed: "#ef4444",       // vermelho
+  escalated: "#f97316",      // laranja
+  paid: "#22c55e",           // verde
 };
 
 const STATUS_LABELS: Record<string, string> = {
