@@ -107,18 +107,47 @@ Deno.serve(async (req) => {
         }
       }
 
-      // Upsert clients (by document if available, else by name)
+      // Upsert clients: split into those with and without document
       const clientUpserts = Array.from(clientMap.values());
       let dbClients: { id: string; document: string | null; name: string }[] = [];
+
       if (clientUpserts.length > 0) {
-        const { data: upsertedClients } = await supabase
-          .from("clients")
-          .upsert(
-            clientUpserts.map((c) => ({ name: c.name, document: c.document, phone: c.phone, email: c.email })),
-            { onConflict: "document", ignoreDuplicates: false }
-          )
-          .select("id, document, name");
-        dbClients = upsertedClients ?? [];
+        const withDoc = clientUpserts.filter((c) => c.document);
+        const withoutDoc = clientUpserts.filter((c) => !c.document);
+
+        // 1. Upsert clients that have a document (CNPJ/CPF) - conflict on document
+        if (withDoc.length > 0) {
+          const { data } = await supabase
+            .from("clients")
+            .upsert(
+              withDoc.map((c) => ({ name: c.name, document: c.document, phone: c.phone, email: c.email })),
+              { onConflict: "document", ignoreDuplicates: false }
+            )
+            .select("id, document, name");
+          dbClients = [...dbClients, ...(data ?? [])];
+        }
+
+        // 2. For clients without document: try to find by name first, then insert if not found
+        if (withoutDoc.length > 0) {
+          const names = withoutDoc.map((c) => c.name);
+          const { data: existing } = await supabase
+            .from("clients")
+            .select("id, document, name")
+            .in("name", names)
+            .is("document", null);
+          const existingNames = new Set((existing ?? []).map((c) => c.name));
+          dbClients = [...dbClients, ...(existing ?? [])];
+
+          // Insert only those not already in DB
+          const toInsert = withoutDoc.filter((c) => !existingNames.has(c.name));
+          if (toInsert.length > 0) {
+            const { data: inserted } = await supabase
+              .from("clients")
+              .insert(toInsert.map((c) => ({ name: c.name, document: null, phone: c.phone, email: c.email })))
+              .select("id, document, name");
+            dbClients = [...dbClients, ...(inserted ?? [])];
+          }
+        }
       }
 
       // Build lookup: key → client_id
