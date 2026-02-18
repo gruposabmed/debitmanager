@@ -12,7 +12,6 @@ Deno.serve(async (req) => {
   const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
   const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-  // Get settings
   const { data: settings } = await supabase.from("sgg_settings").select("*").limit(1).maybeSingle();
   if (!settings || !settings.enabled) {
     return new Response(JSON.stringify({ error: "SGG integration not configured or disabled." }), {
@@ -20,7 +19,6 @@ Deno.serve(async (req) => {
     });
   }
 
-  // Create run record
   const { data: run } = await supabase.from("sgg_sync_runs").insert({ status: "running" }).select().single();
   const runId = run?.id;
 
@@ -34,6 +32,7 @@ Deno.serve(async (req) => {
   const dateFrom = from.toISOString().split("T")[0];
   const dateTo = new Date().toISOString().split("T")[0];
 
+  // SGG uses Basic Auth: username = API_KEY, password = empty
   const credentials = btoa(`${apiKey}:`);
   const headers = { "Authorization": `Basic ${credentials}`, "Content-Type": "application/json" };
 
@@ -71,29 +70,49 @@ Deno.serve(async (req) => {
       }
 
       const json = await response.json();
-      // SGG may return array or object with data field
-      const items: any[] = Array.isArray(json) ? json : (json.data ?? json.itens ?? json.resultado ?? []);
+
+      // SGG response format: { resultado: {...} | [{...}], temProximaPagina: bool }
+      // resultado can be a single object or an array
+      let items: any[];
+      if (json.resultado) {
+        items = Array.isArray(json.resultado) ? json.resultado : [json.resultado];
+      } else if (Array.isArray(json)) {
+        items = json;
+      } else {
+        items = json.data ?? json.itens ?? [];
+      }
+
       if (!items || items.length === 0) { hasMore = false; break; }
 
-      const upserts = items.map((item) => {
-        const paymentDate = item.data_pagamento && item.data_pagamento !== "" ? item.data_pagamento : null;
-        const financialStatus = paymentDate ? "paid" : "open";
+      const upserts = items.map((item: any) => {
+        const paymentDate = item.data_pagamento && item.data_pagamento.trim() !== "" ? item.data_pagamento : null;
+        const situacao = item.situacao ? String(item.situacao).trim() : null;
+        const cancelada = item.cancelada === "1" || item.cancelada === 1;
+
+        // Derive financial_status from situacao string and payment data
+        let financialStatus = "open";
+        if (paymentDate || (situacao && situacao.toLowerCase().includes("paga"))) {
+          financialStatus = "paid";
+        } else if (cancelada || (situacao && situacao.toLowerCase().includes("cancelada"))) {
+          financialStatus = "canceled";
+        }
+
         return {
           sgg_id_conta: String(item.id_conta ?? item.id ?? `${page}-${Math.random()}`),
           sgg_id_empresa: item.id_empresa ? String(item.id_empresa) : null,
           sgg_raw: item,
-          amount: parseFloat(item.valor ?? item.valor_titulo ?? 0) || null,
+          amount: parseFloat(item.valor ?? item.valor_cobrado ?? "0") || null,
           issue_date: item.data_emissao || null,
           due_date: item.data_vencimento || null,
           payment_date: paymentDate,
           installment: item.parcela ? String(item.parcela) : null,
           total_installments: item.total_de_parcelas ? String(item.total_de_parcelas) : null,
-          financial_situacao: item.situacao ? String(item.situacao) : null,
+          financial_situacao: situacao,
           financial_status: financialStatus,
-          collection_status: financialStatus === "paid" ? "paid" : "new",
+          collection_status: financialStatus === "paid" ? "paid" : (financialStatus === "canceled" ? "paid" : "new"),
           priority: "medium",
-          next_action_type: financialStatus === "paid" ? "none" : "call",
-          next_action_at: financialStatus === "paid" ? null : new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString(),
+          next_action_type: financialStatus === "paid" || financialStatus === "canceled" ? "none" : "call",
+          next_action_at: financialStatus === "paid" || financialStatus === "canceled" ? null : new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString(),
         };
       });
 
@@ -103,10 +122,17 @@ Deno.serve(async (req) => {
 
       if (upsertError) throw new Error(`Upsert error: ${upsertError.message}`);
       totalUpserted += upserts.length;
-      if (items.length < pageSize) { hasMore = false; } else { page++; }
+
+      // Use temProximaPagina from SGG response for pagination
+      if (json.temProximaPagina === true) {
+        page++;
+      } else if (items.length < pageSize) {
+        hasMore = false;
+      } else {
+        page++;
+      }
     }
 
-    // Update settings last_sync_at
     await supabase.from("sgg_settings").update({ last_sync_at: new Date().toISOString() }).eq("id", settings.id);
 
     if (runId) {
