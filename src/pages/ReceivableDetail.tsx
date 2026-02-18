@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { CollectionStatusBadge, PriorityBadge, FinancialStatusBadge, ChannelBadge, OutcomeBadge } from "@/components/badges/StatusBadges";
 import { formatCurrency, formatDate, formatDateTime, relativeTime } from "@/lib/formatters";
-import { Phone, MessageCircle, ArrowLeft, ClipboardList, ChevronDown, ChevronUp, Paperclip } from "lucide-react";
+import { Phone, MessageCircle, ArrowLeft, ClipboardList, ChevronDown, ChevronUp, Paperclip, Building2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -117,6 +117,11 @@ export default function ReceivableDetail() {
           <p className="text-xs text-muted-foreground font-mono">{receivable.sgg_id_conta}</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
+          {receivable.client_id && (
+            <Button variant="outline" size="sm" className="gap-1.5" onClick={() => navigate(`/clientes/${receivable.client_id}`)}>
+              <Building2 className="w-4 h-4" /> Ver cliente
+            </Button>
+          )}
           <CollectionStatusBadge status={receivable.collection_status} />
           <PriorityBadge priority={receivable.priority} />
           <FinancialStatusBadge status={receivable.financial_status} />
