@@ -3,7 +3,7 @@ import { Outlet, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
 import {
-  LayoutDashboard, ListChecks, FileText, Settings, Users,
+  LayoutDashboard, ListChecks, FileText, Users,
   LogOut, Building2, Menu, X, Zap,
 } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -13,6 +13,7 @@ const navItems = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, exact: true, roles: ["admin", "supervisor", "agent"] },
   { to: "/fila", label: "Fila do Dia", icon: ListChecks, roles: ["admin", "supervisor", "agent"] },
   { to: "/titulos", label: "Títulos", icon: FileText, roles: ["admin", "supervisor"] },
+  { to: "/clientes", label: "Clientes", icon: Building2, roles: ["admin", "supervisor"] },
   { to: "/integracao", label: "Integração SGG", icon: Zap, roles: ["admin"] },
   { to: "/usuarios", label: "Usuários", icon: Users, roles: ["admin"] },
 ];
