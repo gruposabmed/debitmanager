@@ -49,6 +49,7 @@ export type Database = {
       }
       interactions: {
         Row: {
+          attachment_url: string | null
           channel: string
           created_at: string
           created_by_user_id: string
@@ -62,6 +63,7 @@ export type Database = {
           receivable_id: string
         }
         Insert: {
+          attachment_url?: string | null
           channel: string
           created_at?: string
           created_by_user_id: string
@@ -75,6 +77,7 @@ export type Database = {
           receivable_id: string
         }
         Update: {
+          attachment_url?: string | null
           channel?: string
           created_at?: string
           created_by_user_id?: string
