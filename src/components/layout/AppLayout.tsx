@@ -4,10 +4,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
 import {
   LayoutDashboard, ListChecks, FileText, Settings, Users,
-  LogOut, Building2, Menu, X, ChevronRight, Bell,
-  Zap,
+  LogOut, Building2, Menu, X, Zap,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 
@@ -19,30 +17,23 @@ const navItems = [
   { to: "/usuarios", label: "Usuários", icon: Users, roles: ["admin"] },
 ];
 
-export default function AppLayout() {
-  const { profile, signOut, isAdmin, isSupervisor } = useAuth();
-  const navigate = useNavigate();
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+const roleLabel: Record<string, string> = {
+  admin: "Admin",
+  supervisor: "Supervisor",
+  agent: "Cobrador",
+};
 
-  const role = profile?.role ?? "agent";
-  const visibleItems = navItems.filter((item) => item.roles.includes(role));
+interface SidebarContentProps {
+  visibleItems: typeof navItems;
+  initials: string;
+  role: string;
+  profileName: string | null | undefined;
+  onNav: () => void;
+  onSignOut: () => void;
+}
 
-  const initials = profile?.full_name
-    ? profile.full_name.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2)
-    : profile?.email?.[0]?.toUpperCase() ?? "?";
-
-  const roleLabel: Record<string, string> = {
-    admin: "Admin",
-    supervisor: "Supervisor",
-    agent: "Cobrador",
-  };
-
-  const handleSignOut = async () => {
-    await signOut();
-    navigate("/auth");
-  };
-
-  const SidebarContent = () => (
+function SidebarContent({ visibleItems, initials, role, profileName, onNav, onSignOut }: SidebarContentProps) {
+  return (
     <div className="flex flex-col h-full">
       {/* Logo */}
       <div className="flex items-center gap-3 px-5 py-5 border-b" style={{ borderColor: "hsl(var(--sidebar-border))" }}>
@@ -65,7 +56,7 @@ export default function AppLayout() {
             key={item.to}
             to={item.to}
             end={item.exact}
-            onClick={() => setSidebarOpen(false)}
+            onClick={onNav}
             className={({ isActive }) =>
               cn("sidebar-nav-item", isActive && "active")
             }
@@ -85,14 +76,14 @@ export default function AppLayout() {
             </AvatarFallback>
           </Avatar>
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-medium text-white truncate">{profile?.full_name ?? profile?.email}</p>
+            <p className="text-xs font-medium text-white truncate">{profileName}</p>
             <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4 mt-0.5 border-0" style={{ background: "hsl(var(--primary) / 0.2)", color: "hsl(var(--sidebar-primary))" }}>
               {roleLabel[role]}
             </Badge>
           </div>
         </div>
         <button
-          onClick={handleSignOut}
+          onClick={onSignOut}
           className="sidebar-nav-item w-full text-left"
         >
           <LogOut className="w-4 h-4" />
@@ -101,12 +92,41 @@ export default function AppLayout() {
       </div>
     </div>
   );
+}
+
+export default function AppLayout() {
+  const { profile, signOut } = useAuth();
+  const navigate = useNavigate();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  const role = profile?.role ?? "agent";
+  const visibleItems = navItems.filter((item) => item.roles.includes(role));
+
+  const initials = profile?.full_name
+    ? profile.full_name.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2)
+    : profile?.email?.[0]?.toUpperCase() ?? "?";
+
+  const profileName = profile?.full_name ?? profile?.email;
+
+  const handleSignOut = async () => {
+    await signOut();
+    navigate("/auth");
+  };
+
+  const sidebarProps: SidebarContentProps = {
+    visibleItems,
+    initials,
+    role,
+    profileName,
+    onNav: () => setSidebarOpen(false),
+    onSignOut: handleSignOut,
+  };
 
   return (
     <div className="flex h-screen bg-background overflow-hidden">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex w-60 flex-shrink-0 flex-col" style={{ background: "hsl(var(--sidebar-background))" }}>
-        <SidebarContent />
+        <SidebarContent {...sidebarProps} />
       </aside>
 
       {/* Mobile Sidebar */}
@@ -120,7 +140,7 @@ export default function AppLayout() {
             >
               <X className="w-5 h-5" />
             </button>
-            <SidebarContent />
+            <SidebarContent {...sidebarProps} />
           </aside>
         </div>
       )}
