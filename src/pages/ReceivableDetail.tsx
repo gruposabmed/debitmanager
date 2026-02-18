@@ -31,18 +31,31 @@ export default function ReceivableDetail() {
     enabled: !!id,
   });
 
-  const { data: interactions = [] } = useQuery({
+  const { data: interactionsData } = useQuery({
     queryKey: ["interactions", id],
     queryFn: async () => {
-      const { data } = await supabase
+      const { data: iData, error } = await supabase
         .from("interactions")
-        .select("*, profiles:created_by_user_id(full_name, email)")
+        .select("*")
         .eq("receivable_id", id!)
         .order("created_at", { ascending: false });
-      return data ?? [];
+      if (error) throw error;
+      const rows = iData ?? [];
+      const uids = [...new Set(rows.map((r: any) => r.created_by_user_id as string))];
+      let profilesMap: Record<string, { full_name: string | null; email: string | null }> = {};
+      if (uids.length > 0) {
+        const { data: pData } = await supabase
+          .from("profiles")
+          .select("id, full_name, email")
+          .in("id", uids);
+        (pData ?? []).forEach((p: any) => { profilesMap[p.id] = p; });
+      }
+      return { rows, profilesMap };
     },
     enabled: !!id,
   });
+  const interactions = interactionsData?.rows ?? [];
+  const profilesMap = interactionsData?.profilesMap ?? {};
 
   const updateMutation = useMutation({
     mutationFn: async (updates: Record<string, any>) => {
@@ -184,7 +197,7 @@ export default function ReceivableDetail() {
                       </p>
                     )}
                     <p className="text-xs text-muted-foreground mt-1">
-                      {i.profiles?.full_name ?? i.profiles?.email ?? "–"}
+                      👤 {(profilesMap as any)[i.created_by_user_id]?.full_name ?? (profilesMap as any)[i.created_by_user_id]?.email ?? "–"}
                     </p>
                   </div>
                 </div>
