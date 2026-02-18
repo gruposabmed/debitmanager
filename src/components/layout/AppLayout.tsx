@@ -51,20 +51,23 @@ function SidebarContent({ visibleItems, initials, role, profileName, onNav, onSi
         <p className="px-3 mb-2 text-[10px] font-semibold uppercase tracking-widest" style={{ color: "hsl(var(--sidebar-foreground) / 0.4)" }}>
           Menu
         </p>
-        {visibleItems.map((item) => (
-          <NavLink
-            key={item.to}
-            to={item.to}
-            end={item.exact}
-            onClick={onNav}
-            className={({ isActive }) =>
-              cn("sidebar-nav-item", isActive && "active")
-            }
-          >
-            <item.icon className="w-4 h-4 flex-shrink-0" />
-            <span className="flex-1 truncate">{item.label}</span>
-          </NavLink>
-        ))}
+        {visibleItems.map((item) => {
+          const Icon = item.icon;
+          return (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.exact}
+              onClick={onNav}
+              className={({ isActive }) =>
+                cn("sidebar-nav-item", isActive && "active")
+              }
+            >
+              <Icon className="w-4 h-4 flex-shrink-0" />
+              <span className="flex-1 truncate">{item.label}</span>
+            </NavLink>
+          );
+        })}
       </nav>
 
       {/* User */}

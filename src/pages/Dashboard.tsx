@@ -90,10 +90,10 @@ export default function Dashboard() {
     .sort((a, b) => b.value - a.value);
 
   const kpis = [
-    { label: "Total em aberto", value: formatCurrency(totalOpen), icon: DollarSign, color: "text-primary", bg: "bg-primary/10" },
-    { label: "Total vencido", value: formatCurrency(totalOverdue), icon: AlertTriangle, color: "text-destructive", bg: "bg-destructive/10" },
-    { label: "Ações vencidas", value: overdueActions.length.toString(), icon: Clock, color: "text-status-unreachable", bg: "bg-amber-50" },
-    { label: "Promessas hoje/amanhã", value: promises.length.toString(), icon: Calendar, color: "text-status-promise", bg: "bg-green-50" },
+    { label: "Total em aberto", value: formatCurrency(totalOpen), Icon: DollarSign, color: "text-primary", bg: "bg-primary/10" },
+    { label: "Total vencido", value: formatCurrency(totalOverdue), Icon: AlertTriangle, color: "text-destructive", bg: "bg-destructive/10" },
+    { label: "Ações vencidas", value: overdueActions.length.toString(), Icon: Clock, color: "text-status-unreachable", bg: "bg-amber-50" },
+    { label: "Promessas hoje/amanhã", value: promises.length.toString(), Icon: Calendar, color: "text-status-promise", bg: "bg-green-50" },
   ];
 
   return (
@@ -111,7 +111,7 @@ export default function Dashboard() {
               <div className="flex items-center justify-between mb-3">
                 <span className="text-sm text-muted-foreground">{kpi.label}</span>
                 <div className={`w-9 h-9 rounded-lg ${kpi.bg} flex items-center justify-center`}>
-                  <kpi.icon className={`w-5 h-5 ${kpi.color}`} />
+                  <kpi.Icon className={`w-5 h-5 ${kpi.color}`} />
                 </div>
               </div>
               <p className="text-2xl font-bold text-foreground">{kpi.value}</p>
