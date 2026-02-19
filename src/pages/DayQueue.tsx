@@ -79,7 +79,7 @@ export default function DayQueue() {
       let q = supabase
         .from("receivables")
         .select("*")
-        .neq("financial_status", "paid")
+        .neq("financial_status", "paid").neq("financial_status", "canceled")
         .lt("due_date", today)
         .order("days_overdue", { ascending: false })
         .limit(100);
