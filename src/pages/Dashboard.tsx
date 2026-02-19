@@ -38,7 +38,7 @@ export default function Dashboard() {
   const { data: receivables = [] } = useQuery({
     queryKey: ["receivables-dashboard"],
     queryFn: async () => {
-      let q = supabase.from("receivables").select("*").neq("financial_status", "paid");
+      let q = supabase.from("receivables").select("*").neq("financial_status", "paid").neq("financial_status", "canceled");
       if (!isSupervisor && !isAdmin) q = q.eq("assigned_to_user_id", user!.id);
       const { data } = await q.limit(1000);
       return data ?? [];
@@ -50,7 +50,7 @@ export default function Dashboard() {
     queryFn: async () => {
       let q = supabase.from("receivables").select("*")
         .eq("priority", "high")
-        .neq("financial_status", "paid")
+        .neq("financial_status", "paid").neq("financial_status", "canceled")
         .order("days_overdue", { ascending: false })
         .limit(20);
       if (!isSupervisor && !isAdmin) q = q.eq("assigned_to_user_id", user!.id);
