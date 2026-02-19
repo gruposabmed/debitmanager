@@ -68,12 +68,13 @@ function QueueRow({ r, onInteraction }: QueueRowProps) {
 }
 
 export default function DayQueue() {
-  const { user, isSupervisor, isAdmin } = useAuth();
+  const { user, profile, isSupervisor, isAdmin } = useAuth();
   const [selectedReceivable, setSelectedReceivable] = useState<any>(null);
   const [modalOpen, setModalOpen] = useState(false);
 
   const { data: queue = [], isLoading } = useQuery({
-    queryKey: ["day-queue", user?.id],
+    queryKey: ["day-queue", user?.id, profile?.role],
+    enabled: !!user && !!profile,
     queryFn: async () => {
       const today = new Date().toISOString().split("T")[0];
       let q = supabase
