@@ -75,11 +75,13 @@ export default function DayQueue() {
   const { data: queue = [], isLoading } = useQuery({
     queryKey: ["day-queue", user?.id],
     queryFn: async () => {
+      const today = new Date().toISOString().split("T")[0];
       let q = supabase
         .from("receivables")
         .select("*")
         .neq("financial_status", "paid")
-        .order("next_action_at", { ascending: true, nullsFirst: false })
+        .lt("due_date", today)
+        .order("days_overdue", { ascending: false })
         .limit(100);
       if (!isSupervisor && !isAdmin) {
         q = q.eq("assigned_to_user_id", user!.id);
